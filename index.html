@@ -82,7 +82,7 @@ textarea{resize:vertical;min-height:84px;font-weight:500}
     <div class="brand"><img class="logo" data-logo alt="GEOIN"><div><div class="bn">Densidad de Campo</div><div class="bs">Cono de arena · ASTM D 1556 / MTC E 108</div></div></div>
     <div class="stripe"></div>
     <h1>Datos del proyecto</h1>
-    <p class="note">Llénalos si los tienes. Si no, toca “Omitir” y empieza con los ensayos. La fecha se aplica a todos los ensayos.</p>
+    <p class="note">Son opcionales. Llena solo lo que tengas y toca “Guardar”, o “Volver” para seguir sin cambios. La fecha se aplica a todos los ensayos.</p>
     <label for="p_buscar">Buscar proyecto guardado</label>
     <input id="p_buscar" type="search" placeholder="Escribe la sigla, p. ej. Óvalo Arpía" autocomplete="off">
     <div id="p_res" class="res"></div>
@@ -101,8 +101,8 @@ textarea{resize:vertical;min-height:84px;font-weight:500}
       <div class="acts" style="margin-top:10px"><button class="btn pri" id="siglaOk">Guardar y seguir</button><button class="btn" id="siglaNo">Seguir sin guardar</button></div>
     </div>
     <div class="acts">
-      <button class="btn pri" id="wNext">Siguiente</button>
-      <button class="btn" id="wSkip">Omitir</button>
+      <button class="btn pri" id="wNext">Guardar</button>
+      <button class="btn" id="wSkip">Volver</button>
       <button class="btn del" id="wNew">Proyecto nuevo (borra ensayos)</button>
     </div>
   </div>
@@ -904,7 +904,7 @@ $('impFile').onchange=async ev=>{
 };
 
 document.querySelectorAll('[data-logo]').forEach(i=>{i.src=LOGO});
-welcome(true);render();
+welcome(false);render();
 }
 </script>
 
