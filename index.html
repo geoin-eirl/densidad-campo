@@ -650,7 +650,21 @@ function welcome(show,fill){
 }
 const PROJ_BASE=[{proy:'"MEJORAMIENTO DEL SERVICIO DE TRANSITABILIDAD VIAL INTERURBANA EN MD-566 LA JOYA - CHONTA (TRAMO ÓVALO ARPÍA - JR. LOS CONQUISTADORES) DISTRITO DE TAMBOPATA DE LA PROVINCIA DE TAMBOPATA DEL DEPARTAMENTO DE MADRE DE DIOS"',sol:'MUNICIPALIDAD PROVINCIAL DE TAMBOPATA',ubi:'DISTRITO TAMBOPATA - PROVINCIA TAMBOPATA - REGION MADRE DE DIOS',sigla:'Óvalo Arpía'}];
 const nk=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-const catalog=()=>{const seen=new Set(),o=[];for(const p of [...(S.catalog||[]),...PROJ_BASE]){const k=nk(p.proy);if(!k||seen.has(k))continue;seen.add(k);o.push(p)}return o};
+// Lista de obras compartida: hoja de Google Sheets "Obras GEOIN - Densidad de campo" (columnas Sigla, Proyecto, Solicitante, Ubicación).
+// Se descarga al abrir la app con internet; sin internet se usa la última lista descargada.
+const OBRAS_URL='https://docs.google.com/spreadsheets/d/1dnDRuN72_glu0FTuE6zcfFQj3FReuj3tE6EpZkARxMM/gviz/tq?tqx=out:csv&sheet=Obras';
+let OBRAS=[];try{OBRAS=JSON.parse(localStorage.getItem('igc-obras')||'[]')}catch(_){}
+function csvRows(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+ if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+ else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+ if(f||row.length){row.push(f);rows.push(row)}return rows}
+async function loadObras(){try{const r=await fetch(OBRAS_URL,{cache:'no-store'});if(!r.ok)return;const rows=csvRows(await r.text());if(!rows.length)return;
+ const h=rows[0].map(nk),col=n=>h.findIndex(x=>x.startsWith(n));const cS=col('sigla'),cP=col('proyecto'),cO=col('solicitante'),cU=col('ubicacion');if(cP<0)return;
+ const v=(r,c)=>c<0?'':String(r[c]||'').trim();
+ OBRAS=rows.slice(1).map(r=>({sigla:v(r,cS),proy:v(r,cP),sol:v(r,cO),ubi:v(r,cU)})).filter(p=>p.proy);
+ try{localStorage.setItem('igc-obras',JSON.stringify(OBRAS))}catch(_){}
+ if(!$('welcome').hidden&&document.activeElement===$('p_buscar'))showRes()}catch(_){}}
+const catalog=()=>{const seen=new Set(),o=[];for(const p of [...OBRAS,...(S.catalog||[]),...PROJ_BASE]){const k=nk(p.proy);if(!k||seen.has(k))continue;seen.add(k);o.push(p)}return o};
 const addCat=p=>{if(!p||!String(p.proy||'').trim())return;S.catalog=S.catalog||[];const k=nk(p.proy);S.catalog=S.catalog.filter(x=>nk(x.proy)!==k);S.catalog.unshift({proy:p.proy,sol:p.sol||'',ubi:p.ubi||'',sigla:p.sigla||''})};
 function showRes(){const q=nk($('p_buscar').value),words=q.split(' ').filter(Boolean);const list=catalog().filter(p=>{const t=nk((p.sigla||'')+' '+p.proy+' '+p.sol+' '+p.ubi);return words.every(w=>t.includes(w))}).slice(0,6);
  $('p_res').innerHTML=list.length?list.map((p,i)=>`<button type="button" data-r="${i}"><b>${esc(p.sigla||p.sol||'Sin sigla')}</b>${esc(String(p.proy).replace(/^"|"$/g,'').slice(0,140))}${p.proy.length>140?'…':''}</button>`).join(''):(q?'<p class="note">No hay proyectos guardados con ese nombre.</p>':'');
@@ -669,7 +683,7 @@ $('wNext').onclick=()=>{const proj={proy:$('p_proy').value.trim(),sol:$('p_sol')
 $('wSkip').onclick=()=>{welcome(false);render()};
 $('wNew').onclick=()=>{const b=$('wNew');if(!b.dataset.c){b.dataset.c=1;b.textContent='Toca otra vez para confirmar';setTimeout(()=>{delete b.dataset.c;b.textContent='Proyecto nuevo (borra ensayos)'},3500);return}
  const last=E()||FIXDEF;S.proj={proy:'',sol:'',ubi:''};S.hojas=[newHoja(last)];cur=0;curH=0;save();welcome(true);render();delete b.dataset.c;b.textContent='Proyecto nuevo (borra ensayos)'};
-$('editProj').onclick=()=>welcome(true,true);
+$('editProj').onclick=()=>{welcome(true,true);loadObras()};
 
 function tabs(){
  $('hojas').innerHTML=S.hojas.map((h,i)=>`<button class="tab" aria-pressed="${i===curH}" data-h="${i}">Hoja ${i+1}</button>`).join('')+'<button class="tab add" id="addH">Guardar y nueva hoja</button>';
@@ -904,7 +918,7 @@ $('impFile').onchange=async ev=>{
 };
 
 document.querySelectorAll('[data-logo]').forEach(i=>{i.src=LOGO});
-welcome(false);render();
+welcome(false);render();loadObras();
 }
 </script>
 
